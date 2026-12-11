@@ -10,6 +10,7 @@ import {
   buildArchiveStatusCard,
   buildApprovalResolvedCard,
   buildEndCard,
+  splitMarkdownTables,
   buildCreateSessionCard,
   buildCreateWorkspaceCard,
   buildHelpCard,
@@ -513,4 +514,35 @@ test('archive result card opens the created document', () => {
   })
   assert.match(JSON.stringify(card), /回答已归档/)
   assert.match(JSON.stringify(card), /open_url/)
+})
+
+test('splitMarkdownTables keeps one table and hands the rest back', () => {
+  const markdown = [
+    'intro',
+    '| a | b |',
+    '|---|---|',
+    '| 1 | 2 |',
+    'middle text',
+    '| c | d |',
+    '|---|---|',
+    '| 3 | 4 |',
+    'tail',
+  ].join('\n')
+  const split = splitMarkdownTables(markdown, 1)
+  assert.equal(split.extra.length, 1)
+  assert.match(split.extra[0], /\| c \| d \|/)
+  assert.match(split.kept, /\| a \| b \|/)
+  assert.doesNotMatch(split.kept, /\| c \| d \|/)
+  assert.match(split.kept, /表格 2 见下方续卡/)
+})
+
+test('splitMarkdownTables leaves a single-table card untouched', () => {
+  const markdown = [
+    '| a | b |',
+    '|---|---|',
+    '| 1 | 2 |',
+  ].join('\n')
+  const split = splitMarkdownTables(markdown, 1)
+  assert.deepEqual(split.extra, [])
+  assert.equal(split.kept, markdown)
 })
